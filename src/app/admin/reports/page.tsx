@@ -2,6 +2,10 @@
 
 import { trpc } from "@/lib/trpc";
 import { formatMoney, formatDate } from "@/lib/format";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatTile } from "@/components/ui/stat-tile";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListSkeleton, TileSkeleton } from "@/components/ui/skeleton";
 
 export default function AdminReportsPage() {
   const { data: revenueByMonth, isLoading: monthLoading } =
@@ -15,76 +19,83 @@ export default function AdminReportsPage() {
 
   const isLoading = monthLoading || methodLoading || expiringLoading || refundLoading;
 
-  if (isLoading) return <p className="muted">Loading reports...</p>;
+  if (isLoading) {
+    return (
+      <div className="space-y-8">
+        <PageHeader title="Reports" description="Payment analytics and member insights" />
+        <TileSkeleton count={4} />
+        <ListSkeleton rows={4} />
+      </div>
+    );
+  }
 
   const totalRevenue = (revenueByMonth || []).reduce(
     (sum, row) => sum + row.totalCents,
     0,
   );
+  const maxMonth = Math.max(1, ...(revenueByMonth || []).map((row) => row.totalCents));
+  const maxMethod = Math.max(1, ...(revenueByMethod || []).map((row) => row.totalCents));
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
-        <p className="muted mt-1 text-sm">Payment analytics and member insights</p>
-      </div>
+      <PageHeader
+        title="Reports"
+        description="Payment analytics and member insights"
+      />
 
-      <section className="grid gap-3 sm:grid-cols-4">
-        <div className="panel p-4">
-          <div className="muted text-xs uppercase tracking-wide">Total Revenue</div>
-          <div className="mt-1 text-xl font-semibold">{formatMoney(totalRevenue)}</div>
-        </div>
-
-        <div className="panel p-4">
-          <div className="muted text-xs uppercase tracking-wide">Refunds Issued</div>
-          <div className="mt-1 text-xl font-semibold">{refundData?.count ?? 0}</div>
-        </div>
-
-        <div className="panel p-4">
-          <div className="muted text-xs uppercase tracking-wide">Payment Methods</div>
-          <div className="mt-1 text-xl font-semibold">{revenueByMethod?.length ?? 0}</div>
-        </div>
-
-        <div className="panel p-4">
-          <div className="muted text-xs uppercase tracking-wide">Expiring Soon</div>
-          <div className="mt-1 text-xl font-semibold">{expiringMembers?.length ?? 0}</div>
-        </div>
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatTile label="Total Revenue" value={formatMoney(totalRevenue)} emphasize />
+        <StatTile label="Refunds Issued" value={refundData?.count ?? 0} />
+        <StatTile label="Payment Methods" value={revenueByMethod?.length ?? 0} />
+        <StatTile label="Expiring Soon" value={expiringMembers?.length ?? 0} />
       </section>
 
-      <section className="space-y-3">
-        <h2 className="font-medium">Revenue by Month</h2>
-        {revenueByMonth && revenueByMonth.length > 0 ? (
-          <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
-            {revenueByMonth.map((row) => (
-              <div key={row.month} className="flex items-center justify-between p-3 text-sm">
-                <span className="muted">{row.month}</span>
-                <span className="font-medium">{formatMoney(row.totalCents)}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="muted text-sm">No revenue data available.</p>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="font-medium">Revenue by Payment Method</h2>
-        {revenueByMethod && revenueByMethod.length > 0 ? (
-          <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
-            {revenueByMethod.map((row) => (
-              <div key={row.method} className="flex items-center justify-between p-3 text-sm">
-                <div className="flex-1">
-                  <div className="capitalize">{row.method}</div>
-                  <div className="muted text-xs">{row.count} transactions</div>
+      <div className="grid gap-8 lg:grid-cols-2">
+        <section className="space-y-3">
+          <h2 className="font-medium">Revenue by Month</h2>
+          {revenueByMonth && revenueByMonth.length > 0 ? (
+            <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
+              {revenueByMonth.map((row) => (
+                <div key={row.month} className="space-y-2 p-3 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="muted">{row.month}</span>
+                    <span className="font-medium tabular-nums">{formatMoney(row.totalCents)}</span>
+                  </div>
+                  <div className="stat-bar">
+                    <span style={{ width: `${Math.round((row.totalCents / maxMonth) * 100)}%` }} />
+                  </div>
                 </div>
-                <span className="font-medium">{formatMoney(row.totalCents)}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="muted text-sm">No payment method data available.</p>
-        )}
-      </section>
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="No revenue data available." />
+          )}
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="font-medium">Revenue by Payment Method</h2>
+          {revenueByMethod && revenueByMethod.length > 0 ? (
+            <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
+              {revenueByMethod.map((row) => (
+                <div key={row.method} className="space-y-2 p-3 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex-1">
+                      <div className="capitalize">{row.method}</div>
+                      <div className="muted text-xs">{row.count} transactions</div>
+                    </div>
+                    <span className="font-medium tabular-nums">{formatMoney(row.totalCents)}</span>
+                  </div>
+                  <div className="stat-bar">
+                    <span style={{ width: `${Math.round((row.totalCents / maxMethod) * 100)}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="No payment method data available." />
+          )}
+        </section>
+      </div>
 
       <section className="space-y-3">
         <h2 className="font-medium">Memberships Expiring in 14 Days</h2>
@@ -92,12 +103,12 @@ export default function AdminReportsPage() {
           <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
             {expiringMembers.map((member) => (
               <div key={member.memberId} className="p-3 text-sm">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="font-medium">{member.memberName}</div>
                     <div className="muted text-xs">{member.memberEmail}</div>
                   </div>
-                  <div className="text-right">
+                  <div className="sm:text-right">
                     <div className="muted text-xs">{member.planName}</div>
                     <div className="text-xs">{formatDate(member.expiresAt)}</div>
                   </div>
@@ -106,7 +117,7 @@ export default function AdminReportsPage() {
             ))}
           </div>
         ) : (
-          <p className="muted text-sm">No memberships expiring in the next 14 days.</p>
+          <EmptyState title="No memberships expiring in the next 14 days." />
         )}
       </section>
     </div>

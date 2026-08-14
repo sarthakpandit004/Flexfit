@@ -2,6 +2,10 @@
 
 import { trpc } from "@/lib/trpc";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatTile } from "@/components/ui/stat-tile";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListSkeleton, TileSkeleton } from "@/components/ui/skeleton";
 
 export default function AdminAttendancePage() {
   const { data: user } = trpc.auth.me.useQuery();
@@ -18,36 +22,37 @@ export default function AdminAttendancePage() {
     return <p className="muted">Access denied. Admins only.</p>;
   }
 
-  if (isLoading) return <p className="muted">Loading attendance data...</p>;
+  if (isLoading) {
+    return (
+      <div className="space-y-8">
+        <PageHeader title="Attendance" description="Last 14 days of check-ins and class attendance" />
+        <TileSkeleton count={3} />
+        <ListSkeleton rows={4} />
+      </div>
+    );
+  }
 
   const totalCheckins = (checkinsPerDay || []).reduce((sum, row) => sum + row.count, 0);
+  const maxCheckins = Math.max(1, ...(checkinsPerDay || []).map((row) => row.count));
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Attendance</h1>
-        <p className="muted mt-1 text-sm">Last 14 days of check-ins and class attendance</p>
-      </div>
+      <PageHeader
+        title="Attendance"
+        description="Last 14 days of check-ins and class attendance"
+      />
 
       <section className="grid gap-3 sm:grid-cols-3">
-        <div className="panel p-4">
-          <div className="muted text-xs uppercase tracking-wide">Total Check-ins (14d)</div>
-          <div className="mt-1 text-xl font-semibold">{totalCheckins}</div>
-        </div>
-
-        <div className="panel p-4">
-          <div className="muted text-xs uppercase tracking-wide">Top Trainer</div>
-          <div className="mt-1 text-xl font-semibold">
-            {topTrainers && topTrainers.length > 0
+        <StatTile label="Total Check-ins (14d)" value={totalCheckins} emphasize />
+        <StatTile
+          label="Top Trainer"
+          value={
+            topTrainers && topTrainers.length > 0
               ? topTrainers[0].trainerName
-              : "N/A"}
-          </div>
-        </div>
-
-        <div className="panel p-4">
-          <div className="muted text-xs uppercase tracking-wide">No-shows (14d)</div>
-          <div className="mt-1 text-xl font-semibold">{noShowList?.length ?? 0}</div>
-        </div>
+              : "N/A"
+          }
+        />
+        <StatTile label="No-shows (14d)" value={noShowList?.length ?? 0} />
       </section>
 
       <section className="space-y-3">
@@ -55,14 +60,19 @@ export default function AdminAttendancePage() {
         {checkinsPerDay && checkinsPerDay.length > 0 ? (
           <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
             {checkinsPerDay.map((row) => (
-              <div key={row.date} className="flex items-center justify-between p-3 text-sm">
-                <span className="muted">{formatDate(row.date)}</span>
-                <span className="font-medium">{row.count} check-ins</span>
+              <div key={row.date} className="space-y-2 p-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="muted">{formatDate(row.date)}</span>
+                  <span className="font-medium tabular-nums">{row.count} check-ins</span>
+                </div>
+                <div className="stat-bar">
+                  <span style={{ width: `${Math.round((row.count / maxCheckins) * 100)}%` }} />
+                </div>
               </div>
             ))}
           </div>
         ) : (
-          <p className="muted text-sm">No check-in data available.</p>
+          <EmptyState title="No check-in data available." />
         )}
       </section>
 
@@ -71,14 +81,14 @@ export default function AdminAttendancePage() {
         {topTrainers && topTrainers.length > 0 ? (
           <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
             {topTrainers.map((trainer) => (
-              <div key={trainer.trainerId} className="p-3 text-sm">
-                <div className="flex items-center justify-between">
+              <div key={trainer.trainerId} className="p-4 text-sm">
+                <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="font-medium">{trainer.trainerName}</div>
                     <div className="muted text-xs">{trainer.classCount} classes taught</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-medium">{trainer.attendedCount}</div>
+                    <div className="font-medium tabular-nums">{trainer.attendedCount}</div>
                     <div className="muted text-xs">attendees</div>
                   </div>
                 </div>
@@ -86,7 +96,7 @@ export default function AdminAttendancePage() {
             ))}
           </div>
         ) : (
-          <p className="muted text-sm">No trainer data available.</p>
+          <EmptyState title="No trainer data available." />
         )}
       </section>
 
@@ -95,20 +105,16 @@ export default function AdminAttendancePage() {
         {noShowList && noShowList.length > 0 ? (
           <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
             {noShowList.map((item) => (
-              <div key={item.bookingId} className="p-3 text-sm">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="font-medium">{item.memberName}</div>
-                    <div className="muted text-xs">{item.memberEmail}</div>
-                    <div className="muted text-xs mt-1">{item.className}</div>
-                    <div className="muted text-xs">{formatDateTime(item.classDate)}</div>
-                  </div>
-                </div>
+              <div key={item.bookingId} className="p-4 text-sm">
+                <div className="font-medium">{item.memberName}</div>
+                <div className="muted text-xs">{item.memberEmail}</div>
+                <div className="mt-2 text-sm">{item.className}</div>
+                <div className="muted text-xs">{formatDateTime(item.classDate)}</div>
               </div>
             ))}
           </div>
         ) : (
-          <p className="muted text-sm">No no-shows in the last 14 days.</p>
+          <EmptyState title="No no-shows in the last 14 days." />
         )}
       </section>
     </div>
