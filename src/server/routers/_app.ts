@@ -7,7 +7,7 @@ import { bookingsRouter } from "./bookings";
 import { paymentsRouter } from "./payments";
 import { adminRouter } from "./admin";
 import { notificationsRouter } from "./notifications";
-import { trainersRouter } from "./trainers";
+import { trainersRouter } from "../studio/router";
 import { corporateBookingsRouter } from "./corporate-bookings";
 import { adminCompaniesRouter } from "./admin-companies";
 import { reschedulesRouter } from "./reschedules";
