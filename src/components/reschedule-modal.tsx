@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { formatDateTime } from "@/lib/format";
-import { Alert } from "@/components/ui/alert";
-import { StatusBadge } from "@/components/ui/status-badge";
 
 interface RescheduleModalProps {
   isOpen: boolean;
@@ -29,6 +27,7 @@ export function RescheduleModal({
 
   const utils = trpc.useUtils();
 
+  // Get available classes with the same name
   const { data: availableClasses } = trpc.classes.list.useQuery(
     { from },
     {
@@ -36,6 +35,7 @@ export function RescheduleModal({
     }
   );
 
+  // Filter to only same-name classes (excluding the original)
   const sameNameClasses = (availableClasses || []).filter(
     (cls) => cls.name === fromClassName
   );
@@ -55,15 +55,6 @@ export function RescheduleModal({
     },
   });
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
@@ -71,53 +62,56 @@ export function RescheduleModal({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0,0,0,0.55)",
+        background: "rgba(0,0,0,0.5)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         zIndex: 50,
-        padding: "1rem",
       }}
       onClick={onClose}
     >
       <div
         className="panel space-y-4 p-6"
-        style={{ maxWidth: "500px", width: "100%" }}
+        style={{ maxWidth: "500px", width: "90%" }}
         onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="reschedule-title"
       >
         <div>
-          <h2 id="reschedule-title" className="text-lg font-semibold">
-            Reschedule class
-          </h2>
+          <h2 className="text-lg font-semibold">Reschedule class</h2>
           <p className="muted mt-1 text-sm">
             Moving: {fromClassName} on {formatDateTime(fromClassTime)}
           </p>
         </div>
 
-        {error && <Alert tone="error">{error}</Alert>}
+        {error && (
+          <p style={{ color: "#f87171", fontSize: "0.875rem" }}>
+            {error}
+          </p>
+        )}
 
         <div className="space-y-2 max-h-64 overflow-y-auto">
           {sameNameClasses.length ? (
             sameNameClasses.map((cls) => (
               <button
                 key={cls.id}
-                className="panel w-full p-3 text-left"
+                className={`panel w-full p-3 text-left`}
                 onClick={() => setSelectedClassId(cls.id)}
                 style={{
                   border:
                     selectedClassId === cls.id
-                      ? "2px solid var(--primary)"
-                      : "1px solid var(--border)",
+                      ? "2px solid #3b82f6"
+                      : "1px solid transparent",
                 }}
                 disabled={reschedule.isPending}
               >
                 <div className="flex items-center gap-2">
                   <h3 className="font-medium text-sm">{cls.name}</h3>
                   {(cls.full || (cls.spotsLeft ?? 0) === 0) && (
-                    <StatusBadge tone="warning">Waitlist</StatusBadge>
+                    <span
+                      className="rounded px-1.5 py-0.5 text-xs"
+                      style={{ background: "#3a2a1a", color: "#fbbf24" }}
+                    >
+                      Waitlist
+                    </span>
                   )}
                 </div>
                 <p className="muted text-xs mt-1">
@@ -132,7 +126,7 @@ export function RescheduleModal({
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 justify-end">
+        <div className="flex gap-2 justify-end">
           <button
             className="btn"
             disabled={reschedule.isPending}

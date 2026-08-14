@@ -2,55 +2,44 @@
 
 import { trpc } from "@/lib/trpc";
 import { formatDateTime } from "@/lib/format";
-import { PageHeader } from "@/components/ui/page-header";
-import { Alert } from "@/components/ui/alert";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ListSkeleton } from "@/components/ui/skeleton";
 
 export default function NotificationsPage() {
-  const utils = trpc.useUtils();
   const { data: notifications, isLoading, error } = trpc.notifications.list.useQuery(
     undefined,
     { retry: false }
   );
   const markAllAsRead = trpc.notifications.markAllAsRead.useMutation({
     onSuccess: () => {
+      // Refresh the list
       utils.notifications.list.invalidate();
       utils.notifications.unreadCount.invalidate();
     },
   });
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Notifications" />
-        <ListSkeleton rows={4} />
-      </div>
-    );
-  }
-  if (error) return <Alert tone="error">{error.message}</Alert>;
+  const utils = trpc.useUtils();
+
+  if (isLoading) return <p className="muted">Loading...</p>;
+  if (error) return <p className="muted">{error.message}</p>;
 
   const unreadCount = notifications?.filter((n) => !n.read).length || 0;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Notifications"
-        actions={
-          unreadCount > 0 ? (
-            <button
-              className="btn btn-sm"
-              onClick={() => markAllAsRead.mutate()}
-              disabled={markAllAsRead.isPending}
-            >
-              Mark all as read
-            </button>
-          ) : undefined
-        }
-      />
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold tracking-tight">Notifications</h1>
+        {unreadCount > 0 && (
+          <button
+            className="btn btn-sm"
+            onClick={() => markAllAsRead.mutate()}
+            disabled={markAllAsRead.isPending}
+          >
+            Mark all as read
+          </button>
+        )}
+      </div>
 
       {!notifications || notifications.length === 0 ? (
-        <EmptyState title="No notifications yet." />
+        <p className="muted">No notifications yet.</p>
       ) : (
         <div className="space-y-2">
           {notifications.map((notif) => (
@@ -58,7 +47,7 @@ export default function NotificationsPage() {
               key={notif.id}
               className="panel p-4"
               style={{
-                opacity: notif.read ? 0.65 : 1,
+                opacity: notif.read ? 0.6 : 1,
               }}
             >
               <div className="flex items-start justify-between gap-4">
@@ -69,9 +58,8 @@ export default function NotificationsPage() {
                 </div>
                 {!notif.read && (
                   <div
-                    className="mt-1 h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: "var(--primary)" }}
-                    aria-label="Unread"
+                    className="mt-1 h-2 w-2 rounded-full"
+                    style={{ backgroundColor: "var(--accent)" }}
                   />
                 )}
               </div>

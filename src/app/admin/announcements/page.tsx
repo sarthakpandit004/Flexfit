@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { PageHeader } from "@/components/ui/page-header";
-import { Alert } from "@/components/ui/alert";
 
 export default function AnnouncementsPage() {
   const [title, setTitle] = useState("");
@@ -28,34 +26,30 @@ export default function AnnouncementsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Broadcast Announcement" />
+      <h1 className="text-2xl font-semibold tracking-tight">Broadcast Announcement</h1>
 
       <div className="panel p-6 max-w-2xl">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="announcement-title" className="mb-2 block text-sm font-medium">
-              Title
-            </label>
+            <label className="block text-sm font-medium mb-2">Title</label>
             <input
-              id="announcement-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="input"
+              className="w-full px-3 py-2 border rounded"
+              style={{ borderColor: "var(--border)" }}
               placeholder="Announcement title"
               disabled={broadcast.isPending}
             />
           </div>
 
           <div>
-            <label htmlFor="announcement-message" className="mb-2 block text-sm font-medium">
-              Message
-            </label>
+            <label className="block text-sm font-medium mb-2">Message</label>
             <textarea
-              id="announcement-message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="input"
+              className="w-full px-3 py-2 border rounded"
+              style={{ borderColor: "var(--border)" }}
               placeholder="Announcement message"
               rows={6}
               disabled={broadcast.isPending}
@@ -64,7 +58,7 @@ export default function AnnouncementsPage() {
 
           <button
             type="submit"
-            className="btn btn-primary"
+            className="btn"
             disabled={broadcast.isPending || !title.trim() || !message.trim()}
           >
             {broadcast.isPending ? "Sending..." : "Send to all members"}
@@ -72,16 +66,16 @@ export default function AnnouncementsPage() {
         </form>
 
         {success && (
-          <div className="mt-4">
-            <Alert tone="success">
+          <div className="mt-4 p-3 rounded" style={{ backgroundColor: "rgba(34, 197, 94, 0.1)" }}>
+            <p style={{ color: "var(--accent)" }}>
               Announcement sent to {broadcast.data?.count || 0} members!
-            </Alert>
+            </p>
           </div>
         )}
 
         {broadcast.error && (
-          <div className="mt-4">
-            <Alert tone="error">{broadcast.error.message}</Alert>
+          <div className="mt-4 p-3 rounded" style={{ backgroundColor: "rgba(239, 68, 68, 0.1)" }}>
+            <p style={{ color: "#ef4444" }}>{broadcast.error.message}</p>
           </div>
         )}
       </div>

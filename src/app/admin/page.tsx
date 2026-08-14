@@ -3,12 +3,6 @@
 import Link from "next/link";
 import { trpc } from "@/lib/trpc";
 import { formatMoney, formatDateTime } from "@/lib/format";
-import { PageHeader } from "@/components/ui/page-header";
-import { StatTile } from "@/components/ui/stat-tile";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ListSkeleton, TileSkeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { Alert } from "@/components/ui/alert";
 
 export default function AdminPage() {
   const { data: stats, isLoading, error } = trpc.admin.stats.useQuery(undefined, {
@@ -17,108 +11,74 @@ export default function AdminPage() {
   const { data: utilisation } = trpc.admin.classUtilisation.useQuery({ limit: 8 });
   const { data: payments } = trpc.payments.all.useQuery({ limit: 10 });
 
-  if (isLoading) {
-    return (
-      <div className="space-y-8">
-        <PageHeader title="Admin" />
-        <TileSkeleton count={6} />
-        <ListSkeleton rows={4} />
-      </div>
-    );
-  }
-  if (error) return <Alert tone="error">{error.message}</Alert>;
+  if (isLoading) return <p className="muted">Loading...</p>;
+  if (error) return <p className="muted">{error.message}</p>;
 
-  const tiles: { label: string; value: string; emphasize?: boolean }[] = [
-    { label: "Members", value: String(stats!.totalMembers) },
-    { label: "Active memberships", value: String(stats!.activeMemberships) },
-    { label: "Upcoming classes", value: String(stats!.upcomingClasses) },
-    { label: "Revenue", value: formatMoney(stats!.revenueCents), emphasize: true },
-    { label: "Check-ins", value: String(stats!.totalCheckins) },
-    { label: "Pending payments", value: String(stats!.pendingPayments) },
+  const tiles: [string, string][] = [
+    ["Members", String(stats!.totalMembers)],
+    ["Active memberships", String(stats!.activeMemberships)],
+    ["Upcoming classes", String(stats!.upcomingClasses)],
+    ["Revenue", formatMoney(stats!.revenueCents)],
+    ["Check-ins", String(stats!.totalCheckins)],
+    ["Pending payments", String(stats!.pendingPayments)],
   ];
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Admin"
-        actions={
-          <>
-            <Link href="/admin/companies" className="btn btn-sm">
-              Corporate Memberships
-            </Link>
-            <Link href="/admin/reports" className="btn btn-sm">
-              Reports
-            </Link>
-            <Link href="/admin/announcements" className="btn btn-sm">
-              Send announcement
-            </Link>
-          </>
-        }
-      />
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
+        <div className="flex gap-2">
+          <Link href="/admin/companies" className="btn btn-sm">
+            Corporate Memberships
+          </Link>
+          <Link href="/admin/reports" className="btn btn-sm">
+            Reports
+          </Link>
+          <Link href="/admin/announcements" className="btn btn-sm">
+            Send announcement
+          </Link>
+        </div>
+      </div>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {tiles.map((tile) => (
-          <StatTile
-            key={tile.label}
-            label={tile.label}
-            value={tile.value}
-            emphasize={tile.emphasize}
-          />
+      <section className="grid gap-3 sm:grid-cols-3">
+        {tiles.map(([label, value]) => (
+          <div key={label} className="panel p-4">
+            <div className="muted text-xs uppercase tracking-wide">{label}</div>
+            <div className="mt-1 text-xl font-semibold">{value}</div>
+          </div>
         ))}
       </section>
 
       <section className="space-y-3">
         <h2 className="font-medium">Class utilisation</h2>
-        {utilisation && utilisation.length > 0 ? (
-          <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
-            {utilisation.map((c) => (
-              <div
-                key={c.id}
-                className="flex flex-col gap-2 p-3 text-sm sm:flex-row sm:items-center sm:gap-4"
-              >
-                <span className="flex-1 font-medium">{c.name}</span>
-                <span className="muted">{formatDateTime(c.startsAt)}</span>
-                <span className="muted tabular-nums">
-                  {c.booked}/{c.capacity}
-                </span>
-                <div className="flex items-center gap-2 sm:w-28">
-                  <div className="stat-bar flex-1">
-                    <span style={{ width: `${Math.round(c.utilisation * 100)}%` }} />
-                  </div>
-                  <span
-                    className="tabular-nums"
-                    style={{ color: c.utilisation > 0.8 ? "var(--primary)" : undefined }}
-                  >
-                    {Math.round(c.utilisation * 100)}%
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState title="No utilisation data" />
-        )}
+        <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
+          {utilisation?.map((c) => (
+            <div key={c.id} className="flex items-center gap-4 p-3 text-sm">
+              <span className="flex-1">{c.name}</span>
+              <span className="muted">{formatDateTime(c.startsAt)}</span>
+              <span className="muted">
+                {c.booked}/{c.capacity}
+              </span>
+              <span style={{ color: c.utilisation > 0.8 ? "var(--accent)" : undefined }}>
+                {Math.round(c.utilisation * 100)}%
+              </span>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="space-y-3">
         <h2 className="font-medium">Recent payments</h2>
-        {payments && payments.length > 0 ? (
-          <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
-            {payments.map((p) => (
-              <div
-                key={p.id}
-                className="flex flex-col gap-2 p-3 text-sm sm:flex-row sm:items-center sm:gap-4"
-              >
-                <span className="flex-1 font-medium">{p.memberName}</span>
-                <span className="muted capitalize">{p.method}</span>
-                <StatusBadge status={p.status} />
-                <span className="tabular-nums">{formatMoney(p.amountCents)}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState title="No recent payments" />
-        )}
+        <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
+          {payments?.map((p) => (
+            <div key={p.id} className="flex items-center gap-4 p-3 text-sm">
+              <span className="flex-1">{p.memberName}</span>
+              <span className="muted">{p.method}</span>
+              <span className="muted">{p.status}</span>
+              <span>{formatMoney(p.amountCents)}</span>
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );

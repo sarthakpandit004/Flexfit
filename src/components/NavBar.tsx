@@ -1,19 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { trpc } from "@/lib/trpc";
-
-function NavItem({ href, children }: { href: string; children: ReactNode }) {
-  const pathname = usePathname();
-  const active = pathname === href;
-  return (
-    <Link href={href} className={`nav-link ${active ? "nav-link-active" : ""}`}>
-      {children}
-    </Link>
-  );
-}
 
 export function NavBar() {
   const router = useRouter();
@@ -33,53 +22,57 @@ export function NavBar() {
 
   return (
     <header className="border-b" style={{ borderColor: "var(--border)" }}>
-      <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:py-4">
+      <nav className="mx-auto flex max-w-5xl items-center gap-6 px-4 py-4">
         <Link href="/" className="font-semibold tracking-tight">
-          FlexFit<span style={{ color: "var(--primary)" }}>.</span>
+          FlexFit<span style={{ color: "var(--accent)" }}>.</span>
         </Link>
 
-        <NavItem href="/schedule">Schedule</NavItem>
+        <Link href="/schedule" className="text-sm muted hover:text-white">
+          Schedule
+        </Link>
 
         {user && (
           <>
-            <NavItem href="/dashboard">My bookings</NavItem>
-            <NavItem href="/waitlist">Waitlist</NavItem>
+            <Link href="/dashboard" className="text-sm muted hover:text-white">
+              My bookings
+            </Link>
+            <Link href="/waitlist" className="text-sm muted hover:text-white">
+              Waitlist
+            </Link>
           </>
         )}
 
         {user?.role === "trainer" && (
-          <NavItem href="/trainer/schedule">My schedule</NavItem>
+          <Link href="/trainer/schedule" className="text-sm muted hover:text-white">
+            My schedule
+          </Link>
         )}
 
         {user?.role === "admin" && (
           <>
-            <NavItem href="/admin">Admin</NavItem>
-            <NavItem href="/admin/attendance">Attendance</NavItem>
+            <Link href="/admin" className="text-sm muted hover:text-white">
+              Admin
+            </Link>
+            <Link href="/admin/attendance" className="text-sm muted hover:text-white">
+              Attendance
+            </Link>
           </>
         )}
 
         {(user?.role === "admin" || user?.role === "trainer") && (
-          <NavItem href="/kiosk">Kiosk</NavItem>
+          <Link href="/kiosk" className="text-sm muted hover:text-white">
+            Kiosk
+          </Link>
         )}
 
         <div className="ml-auto flex items-center gap-3">
           {user && (
-            <Link
-              href="/notifications"
-              className="relative rounded-md p-1"
-              aria-label={
-                unreadCount && unreadCount > 0
-                  ? `Notifications, ${unreadCount} unread`
-                  : "Notifications"
-              }
-            >
-              <span aria-hidden="true" className="text-sm">
-                🔔
-              </span>
+            <Link href="/notifications" className="relative">
+              <span className="text-sm">🔔</span>
               {unreadCount && unreadCount > 0 && (
                 <span
-                  className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold"
-                  style={{ backgroundColor: "var(--primary)", color: "var(--primary-fg)" }}
+                  className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold"
+                  style={{ backgroundColor: "var(--accent)" }}
                 >
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
@@ -88,9 +81,9 @@ export function NavBar() {
           )}
           {user ? (
             <>
-              <span className="hidden text-sm muted sm:inline">{user.name}</span>
+              <span className="text-sm muted">{user.name}</span>
               <button
-                className="btn btn-sm"
+                className="btn"
                 onClick={() => logout.mutate()}
                 disabled={logout.isPending}
               >
@@ -98,7 +91,7 @@ export function NavBar() {
               </button>
             </>
           ) : (
-            <Link href="/login" className="btn btn-sm">
+            <Link href="/login" className="btn">
               Sign in
             </Link>
           )}

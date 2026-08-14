@@ -68,6 +68,14 @@ These are allowed in Phases 3–5 because they do not change inputs/outputs:
 
 ---
 
+## UI fix (not an API change)
+
+| ID | Decision | Before | After | Why |
+|---|---|---|---|---|
+| **O28** | **Fix** | `/schedule` and the reschedule modal passed `from: new Date().toISOString()` into `classes.list` on every render. Each render is a new React Query key, so the page stayed on "Loading schedule..." and hammered the API. | `from` is pinned with `useState` once per mount. | Same procedure, same filter meaning (upcoming classes as of page load). The old loop made the app unusable. |
+
+---
+
 ## Question (only if you want to reopen a preserve)
 
 **O5 password hashes in responses.** I would fix this if this were a production app: `auth.me` and three member mutations return `passwordHash` (scrypt salt+digest). `members.byId` already omits it, so the codebase is inconsistent. Fixing it changes the return shape.

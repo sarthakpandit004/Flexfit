@@ -3,27 +3,8 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { formatDateTime } from "@/lib/format";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ListSkeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { useToast } from "@/components/ui/toast";
 
-function ClassCard({
-  classId,
-  className,
-  startsAt,
-  room,
-  durationMin,
-  cancelled,
-}: {
-  classId: number;
-  className: string;
-  startsAt: string;
-  room: string;
-  durationMin: number;
-  cancelled: boolean;
-}) {
+function ClassCard({ classId, className, startsAt, room, durationMin, cancelled }: { classId: number; className: string; startsAt: string; room: string; durationMin: number; cancelled: boolean }) {
   const { data: roster, isLoading: rosterLoading } = trpc.bookings.rosterFor.useQuery({ classId });
   const { data: checkinData, isLoading: checkinLoading } = trpc.bookings.checkinCountFor.useQuery({ classId });
 
@@ -31,19 +12,21 @@ function ClassCard({
   const checkins = checkinData?.count || 0;
 
   return (
-    <div className="p-4 text-sm">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <div className="p-3 text-sm">
+      <div className="flex items-center justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="font-medium">{className}</div>
-            {cancelled && <StatusBadge tone="danger">Cancelled</StatusBadge>}
-          </div>
+          <div className="font-medium">{className}</div>
           <div className="muted mt-1 text-xs">
             {formatDateTime(startsAt)} · {room} · {durationMin} min
           </div>
           {!rosterLoading && !checkinLoading && (
             <div className="muted mt-2 text-xs">
-              {bookedCount} booked · {checkins} checked in
+              📊 {bookedCount} booked · ✓ {checkins} checked in
+            </div>
+          )}
+          {cancelled && (
+            <div className="mt-1 rounded px-2 py-1 text-xs" style={{ background: "#7f1d1d", color: "#fca5a5" }}>
+              Cancelled
             </div>
           )}
         </div>
@@ -64,7 +47,6 @@ const DAYS = [
 
 export default function TrainerSchedulePage() {
   const utils = trpc.useUtils();
-  const toast = useToast();
   const { data: user } = trpc.auth.me.useQuery();
   const { data: classes, isLoading: classesLoading } =
     trpc.trainers.upcomingClasses.useQuery(undefined, {
@@ -85,14 +67,12 @@ export default function TrainerSchedulePage() {
       setEditingDay(null);
       setStartTime("");
       setEndTime("");
-      toast.success("Availability saved");
     },
   });
 
   const removeAvailability = trpc.trainers.removeAvailability.useMutation({
     onSuccess: async () => {
       await utils.trainers.availability.invalidate();
-      toast.success("Availability removed");
     },
   });
 
@@ -122,14 +102,7 @@ export default function TrainerSchedulePage() {
     removeAvailability.mutate({ dayOfWeek: day });
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-8">
-        <PageHeader title="Trainer schedule" description="Manage your availability and upcoming classes" />
-        <ListSkeleton rows={3} />
-      </div>
-    );
-  }
+  if (isLoading) return <p className="muted">Loading...</p>;
 
   const availabilityMap = new Map(
     availability?.map((a) => [a.dayOfWeek, a]) || [],
@@ -137,34 +110,26 @@ export default function TrainerSchedulePage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Trainer schedule"
-        description="Manage your availability and upcoming classes"
-      />
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Trainer Schedule</h1>
+        <p className="muted mt-1 text-sm">Manage your availability and upcoming classes</p>
+      </div>
 
       <section className="space-y-3">
-        <h2 className="font-medium">Upcoming classes</h2>
+        <h2 className="font-medium">Upcoming Classes</h2>
         {classes && classes.length > 0 ? (
           <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
             {classes.map((cls) => (
-              <ClassCard
-                key={cls.id}
-                classId={cls.id}
-                className={cls.name}
-                startsAt={cls.startsAt}
-                room={cls.room}
-                durationMin={cls.durationMin}
-                cancelled={cls.cancelled}
-              />
+              <ClassCard key={cls.id} classId={cls.id} className={cls.name} startsAt={cls.startsAt} room={cls.room} durationMin={cls.durationMin} cancelled={cls.cancelled} />
             ))}
           </div>
         ) : (
-          <EmptyState title="No upcoming classes" hint="Assigned sessions will show here." />
+          <p className="muted text-sm">No upcoming classes.</p>
         )}
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-medium">Weekly availability</h2>
+        <h2 className="font-medium">Weekly Availability</h2>
         <div className="space-y-2">
           {DAYS.map((day, idx) => {
             const avail = availabilityMap.get(idx);
@@ -172,40 +137,39 @@ export default function TrainerSchedulePage() {
 
             return (
               <div key={idx} className="panel p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <div className="font-medium">{day}</div>
                     {avail && !isEditing && (
                       <div className="muted mt-1 text-sm">
-                        {avail.startTime} – {avail.endTime}
+                        {avail.startTime} - {avail.endTime}
                       </div>
-                    )}
-                    {!avail && !isEditing && (
-                      <div className="muted mt-1 text-sm">Not set</div>
                     )}
                   </div>
 
                   {isEditing ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="sr-only" htmlFor={`start-${idx}`}>
-                        Start time
-                      </label>
+                    <div className="ml-4 flex gap-2">
                       <input
-                        id={`start-${idx}`}
                         type="time"
                         value={startTime}
                         onChange={(e) => setStartTime(e.target.value)}
-                        className="input w-auto"
+                        className="rounded border px-2 py-1 text-sm"
+                        style={{
+                          borderColor: "var(--border)",
+                          background: "var(--bg-secondary)",
+                          color: "var(--fg)",
+                        }}
                       />
-                      <label className="sr-only" htmlFor={`end-${idx}`}>
-                        End time
-                      </label>
                       <input
-                        id={`end-${idx}`}
                         type="time"
                         value={endTime}
                         onChange={(e) => setEndTime(e.target.value)}
-                        className="input w-auto"
+                        className="rounded border px-2 py-1 text-sm"
+                        style={{
+                          borderColor: "var(--border)",
+                          background: "var(--bg-secondary)",
+                          color: "var(--fg)",
+                        }}
                       />
                       <button
                         onClick={handleSave}
@@ -216,16 +180,26 @@ export default function TrainerSchedulePage() {
                       </button>
                       <button
                         onClick={() => setEditingDay(null)}
-                        className="btn btn-sm btn-ghost"
+                        className="btn btn-sm"
+                        style={{
+                          background: "var(--bg-secondary)",
+                          color: "var(--fg)",
+                          borderColor: "var(--border)",
+                        }}
                       >
                         Cancel
                       </button>
                     </div>
                   ) : (
-                    <div className="flex gap-2">
+                    <div className="ml-4 flex gap-2">
                       <button
                         onClick={() => handleEditDay(idx)}
                         className="btn btn-sm"
+                        style={{
+                          background: "var(--bg-secondary)",
+                          color: "var(--fg)",
+                          borderColor: "var(--border)",
+                        }}
                       >
                         {avail ? "Edit" : "Add"}
                       </button>
@@ -233,7 +207,12 @@ export default function TrainerSchedulePage() {
                         <button
                           onClick={() => handleRemove(idx)}
                           disabled={removeAvailability.isPending}
-                          className="btn btn-sm btn-danger"
+                          className="btn btn-sm"
+                          style={{
+                            background: "var(--bg-secondary)",
+                            color: "#ef4444",
+                            borderColor: "var(--border)",
+                          }}
                         >
                           Remove
                         </button>

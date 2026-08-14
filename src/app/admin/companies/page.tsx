@@ -3,16 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { PageHeader } from "@/components/ui/page-header";
-import { Alert } from "@/components/ui/alert";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ListSkeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { useToast } from "@/components/ui/toast";
+import { formatMoney } from "@/lib/format";
 
 export default function CompaniesPage() {
   const { data: companies, isLoading, refetch } = trpc.adminCompanies.list.useQuery();
-  const toast = useToast();
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -27,7 +21,6 @@ export default function CompaniesPage() {
       setCredits("0");
       setShowForm(false);
       setSuccess(true);
-      toast.success("Company created successfully!");
       refetch();
       setTimeout(() => setSuccess(false), 3000);
     },
@@ -50,33 +43,26 @@ export default function CompaniesPage() {
     });
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Corporate Memberships" />
-        <ListSkeleton rows={4} />
-      </div>
-    );
-  }
+  if (isLoading) return <p className="muted">Loading...</p>;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Corporate Memberships"
-        actions={
-          !showForm ? (
-            <button
-              onClick={() => setShowForm(true)}
-              className="btn btn-sm btn-primary"
-            >
-              New Company
-            </button>
-          ) : undefined
-        }
-      />
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold tracking-tight">Corporate Memberships</h1>
+        {!showForm && (
+          <button
+            onClick={() => setShowForm(true)}
+            className="btn btn-sm"
+          >
+            New Company
+          </button>
+        )}
+      </div>
 
       {success && (
-        <Alert tone="success">Company created successfully!</Alert>
+        <div className="p-3 rounded" style={{ backgroundColor: "rgba(34, 197, 94, 0.1)" }}>
+          <p style={{ color: "var(--accent)" }}>Company created successfully!</p>
+        </div>
       )}
 
       {showForm && (
@@ -84,62 +70,56 @@ export default function CompaniesPage() {
           <h2 className="text-lg font-semibold mb-4">Create New Company</h2>
           <form onSubmit={handleCreate} className="space-y-4">
             <div>
-              <label htmlFor="company-name" className="mb-2 block text-sm font-medium">
-                Company Name
-              </label>
+              <label className="block text-sm font-medium mb-2">Company Name</label>
               <input
-                id="company-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="input"
+                className="w-full px-3 py-2 border rounded"
+                style={{ borderColor: "var(--border)" }}
                 placeholder="e.g. TechCorp Inc"
                 disabled={createMutation.isPending}
               />
             </div>
 
             <div>
-              <label htmlFor="company-email" className="mb-2 block text-sm font-medium">
-                Contact Email
-              </label>
+              <label className="block text-sm font-medium mb-2">Contact Email</label>
               <input
-                id="company-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="input"
+                className="w-full px-3 py-2 border rounded"
+                style={{ borderColor: "var(--border)" }}
                 placeholder="contact@techcorp.com"
                 disabled={createMutation.isPending}
               />
             </div>
 
             <div>
-              <label htmlFor="company-credits" className="mb-2 block text-sm font-medium">
-                Initial Credit Pool
-              </label>
+              <label className="block text-sm font-medium mb-2">Initial Credit Pool</label>
               <input
-                id="company-credits"
                 type="number"
                 value={credits}
                 onChange={(e) => setCredits(e.target.value)}
-                className="input"
+                className="w-full px-3 py-2 border rounded"
+                style={{ borderColor: "var(--border)" }}
                 placeholder="0"
                 disabled={createMutation.isPending}
                 min="0"
               />
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2">
               <button
                 type="submit"
-                className="btn btn-primary"
+                className="btn"
                 disabled={createMutation.isPending || !name.trim() || !email.trim()}
               >
                 {createMutation.isPending ? "Creating..." : "Create Company"}
               </button>
               <button
                 type="button"
-                className="btn btn-outline"
+                className="btn-outline"
                 onClick={() => {
                   setShowForm(false);
                   setError("");
@@ -150,37 +130,39 @@ export default function CompaniesPage() {
               </button>
             </div>
 
-            {error && <Alert tone="error">{error}</Alert>}
+            {error && (
+              <div className="p-3 rounded" style={{ backgroundColor: "rgba(239, 68, 68, 0.1)" }}>
+                <p style={{ color: "#ef4444" }}>{error}</p>
+              </div>
+            )}
           </form>
         </div>
       )}
 
-      {companies && companies.length > 0 ? (
-        <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
-          {companies.map((c) => (
+      <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
+        {companies && companies.length > 0 ? (
+          companies.map((c) => (
             <Link
               key={c.id}
               href={`/admin/companies/${c.id}`}
-              className="flex flex-col gap-2 p-4 transition hover:bg-[var(--panel-hover)] sm:flex-row sm:items-center sm:gap-4"
+              className="flex items-center gap-4 p-4 hover:opacity-75 transition"
             >
               <div className="flex-1">
                 <div className="font-medium">{c.name}</div>
                 <div className="text-sm muted">{c.contactEmail}</div>
               </div>
-              <div className="sm:text-right">
-                <div className="font-semibold tabular-nums">{c.creditPoolBalance} credits</div>
-                <div className="mt-1">
-                  <StatusBadge tone={c.active ? "success" : "danger"}>
-                    {c.active ? "Active" : "Inactive"}
-                  </StatusBadge>
+              <div className="text-right">
+                <div className="font-semibold">{c.creditPoolBalance} credits</div>
+                <div className={`text-sm ${c.active ? "text-green-600" : "text-red-600"}`}>
+                  {c.active ? "Active" : "Inactive"}
                 </div>
               </div>
             </Link>
-          ))}
-        </div>
-      ) : (
-        <EmptyState title="No companies yet" />
-      )}
+          ))
+        ) : (
+          <div className="p-4 text-center muted">No companies yet</div>
+        )}
+      </div>
     </div>
   );
 }
