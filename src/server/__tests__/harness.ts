@@ -20,6 +20,7 @@ import {
   waitlistWatches,
   waitlistPromotionNotices,
   noShowLog,
+  memberTopups,
   sessions,
   checkins,
   bookings,
@@ -70,6 +71,7 @@ export async function wipe(db: TestDb) {
   await db.delete(waitlistPromotionNotices);
   await db.delete(waitlistWatches);
   await db.delete(noShowLog);
+  await db.delete(memberTopups);
   await db.delete(reschedules);
   await db.delete(corporateBookings);
   await db.delete(companyMembers);

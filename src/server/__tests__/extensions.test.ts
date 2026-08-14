@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { bookings } from "@/db/schema";
+import { bookings, memberships } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { callerFor, openTestDb, seedWorld, type TestDb, type World } from "./harness";
 
@@ -110,5 +110,38 @@ describe("extensions: no-show log", () => {
     expect(result.recorded).toBe(0);
     const summary = await callerFor(db, w.admin).extensions.noShowSummary();
     expect(summary.events).toEqual([]);
+  });
+});
+
+describe("selfService: member top-up", () => {
+  let db: TestDb;
+  let w: World;
+
+  beforeEach(async () => {
+    db = openTestDb();
+    w = await seedWorld(db);
+  });
+
+  it("adds credits through setCredits and logs a member-initiated row", async () => {
+    const before = await db.select().from(memberships).where(eq(memberships.id, w.msMember.id)).get();
+    const result = await callerFor(db, w.member).selfService.topUp({ credits: 5 });
+    expect(result.ok).toBe(true);
+    expect(result.source).toBe("member-initiated");
+    expect(result.balanceAfter).toBe((before?.creditsRemaining ?? 0) + 5);
+
+    const after = await db.select().from(memberships).where(eq(memberships.id, w.msMember.id)).get();
+    expect(after?.creditsRemaining).toBe((before?.creditsRemaining ?? 0) + 5);
+
+    const history = await callerFor(db, w.member).selfService.history();
+    expect(history).toHaveLength(1);
+    expect(history[0]?.creditsAdded).toBe(5);
+  });
+
+  it("rejects unlimited memberships", async () => {
+    await expect(callerFor(db, w.memberC).selfService.topUp({ credits: 5 })).rejects.toThrow(
+      "Unlimited plans do not need a top-up.",
+    );
+    const ms = await db.select().from(memberships).where(eq(memberships.id, w.msUnlimited.id)).get();
+    expect(ms?.creditsRemaining).toBe(999);
   });
 });

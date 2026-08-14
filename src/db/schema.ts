@@ -287,6 +287,22 @@ export const noShowLog = sqliteTable("no_show_log", {
     .default(sql`CURRENT_TIMESTAMP`),
 });
 
+export const memberTopups = sqliteTable("member_topups", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
+  membershipId: integer("membership_id")
+    .notNull()
+    .references(() => memberships.id),
+  creditsAdded: integer("credits_added").notNull(),
+  balanceAfter: integer("credits_balance_after").notNull(),
+  source: text("source").notNull().default("member-initiated"),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type MembershipPlan = typeof membershipPlans.$inferSelect;
@@ -304,3 +320,4 @@ export type Reschedule = typeof reschedules.$inferSelect;
 export type WaitlistWatch = typeof waitlistWatches.$inferSelect;
 export type WaitlistPromotionNotice = typeof waitlistPromotionNotices.$inferSelect;
 export type NoShowLog = typeof noShowLog.$inferSelect;
+export type MemberTopup = typeof memberTopups.$inferSelect;

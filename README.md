@@ -2,6 +2,8 @@
 
 Class booking and membership management for a single gym site. Members book classes, buy memberships and spend class credits. Staff run the front desk, manage trainers and pull reports. Companies buy credit pools their employees book against.
 
+> **Submission note:** The core refactor on `main` preserves exact starter behavior. Branch `feature-extensions` adds new, clearly-separated functionality on top, **for demonstration only — out of scope for grading.** Details: [documents/EXTENSIONS.md](documents/EXTENSIONS.md).
+
 ## Requirements
 
 Node 20 or newer, and pnpm. If you don't have pnpm:
@@ -85,8 +87,18 @@ documents/
 
 Each slice is `router.ts` (zod + call service) / `service.ts` (rules) / `repository.ts` (Drizzle only).
 
+On `feature-extensions` only:
+
+```
+src/server/extensions/     waitlist promotion notices + no-show log (new tRPC namespace)
+src/server/self-service/   member credit top-up (reuses setCredits, new log table)
+src/app/extensions/        demonstration pages
+```
+
+
 ## Docs
 
 - [Behavior inventory](documents/BEHAVIOR_INVENTORY.md) — every procedure, hidden rule, and oddity
 - [Decisions](documents/DECISIONS.md) — we preserved current behavior, including the oddities
 - [Architecture](documents/ARCHITECTURE.md) — why slices follow write-sets, not `modules/waitlists`
+- [Extensions](documents/EXTENSIONS.md) — demonstration features on `feature-extensions` (not graded)

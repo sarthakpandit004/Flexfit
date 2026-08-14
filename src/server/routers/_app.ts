@@ -7,6 +7,7 @@ import { paymentsRouter, adminRouter } from "../ledger/router";
 import { trainersRouter } from "../studio/router";
 import { corporateBookingsRouter, adminCompaniesRouter } from "../corporate/router";
 import { extensionsRouter } from "../extensions/router";
+import { selfServiceRouter } from "../self-service/router";
 
 export const appRouter = router({
   auth: authRouter,
@@ -22,6 +23,7 @@ export const appRouter = router({
   notifications: notificationsRouter,
   trainers: trainersRouter,
   extensions: extensionsRouter,
+  selfService: selfServiceRouter,
 });
 
 export type AppRouter = typeof appRouter;
