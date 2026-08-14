@@ -1,5 +1,13 @@
-import { and, desc, eq } from "drizzle-orm";
-import { bookings, classes, users, waitlistPromotionNotices, waitlistWatches } from "@/db/schema";
+import { and, desc, eq, sql } from "drizzle-orm";
+import {
+  bookings,
+  checkins,
+  classes,
+  noShowLog,
+  users,
+  waitlistPromotionNotices,
+  waitlistWatches,
+} from "@/db/schema";
 import type { Context } from "../trpc";
 
 type Db = Context["db"];
@@ -125,4 +133,74 @@ export function lapseNotice(db: Db, id: number) {
     .where(eq(waitlistPromotionNotices.id, id))
     .returning()
     .get();
+}
+
+export function bookedRows(db: Db) {
+  return db
+    .select({
+      bookingId: bookings.id,
+      userId: bookings.userId,
+      classId: bookings.classId,
+      status: bookings.status,
+      className: classes.name,
+      startsAt: classes.startsAt,
+      durationMin: classes.durationMin,
+      cancelled: classes.cancelled,
+    })
+    .from(bookings)
+    .innerJoin(classes, eq(bookings.classId, classes.id))
+    .where(eq(bookings.status, "booked"));
+}
+
+export function checkinForBooking(db: Db, bookingId: number) {
+  return db.select().from(checkins).where(eq(checkins.bookingId, bookingId)).get();
+}
+
+export function noShowByBookingId(db: Db, bookingId: number) {
+  return db.select().from(noShowLog).where(eq(noShowLog.bookingId, bookingId)).get();
+}
+
+export function insertNoShow(
+  db: Db,
+  values: {
+    bookingId: number;
+    userId: number;
+    classId: number;
+    className: string;
+    classStartsAt: string;
+  },
+) {
+  return db.insert(noShowLog).values(values).onConflictDoNothing();
+}
+
+export function noShowRows(db: Db) {
+  return db
+    .select({
+      id: noShowLog.id,
+      bookingId: noShowLog.bookingId,
+      userId: noShowLog.userId,
+      classId: noShowLog.classId,
+      className: noShowLog.className,
+      classStartsAt: noShowLog.classStartsAt,
+      recordedAt: noShowLog.recordedAt,
+      memberName: users.name,
+      memberEmail: users.email,
+    })
+    .from(noShowLog)
+    .innerJoin(users, eq(noShowLog.userId, users.id))
+    .orderBy(desc(noShowLog.classStartsAt));
+}
+
+export async function noShowCounts(db: Db) {
+  return db
+    .select({
+      userId: noShowLog.userId,
+      count: sql<number>`count(*)`,
+      memberName: users.name,
+      memberEmail: users.email,
+    })
+    .from(noShowLog)
+    .innerJoin(users, eq(noShowLog.userId, users.id))
+    .groupBy(noShowLog.userId, users.name, users.email)
+    .orderBy(sql`count(*) DESC`);
 }

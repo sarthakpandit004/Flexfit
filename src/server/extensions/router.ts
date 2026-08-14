@@ -29,4 +29,12 @@ export const extensionsRouter = router({
   scanPromotions: staffProcedure.mutation(async ({ ctx }) => {
     return service.syncPromotions(ctx.db);
   }),
+
+  recordNoShows: staffProcedure.mutation(async ({ ctx }) => {
+    return service.recordNoShows(ctx.db);
+  }),
+
+  noShowSummary: staffProcedure.query(async ({ ctx }) => {
+    return service.noShowSummary(ctx.db);
+  }),
 });

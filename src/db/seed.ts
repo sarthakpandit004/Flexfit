@@ -16,6 +16,7 @@ import {
   reschedules,
   waitlistWatches,
   waitlistPromotionNotices,
+  noShowLog,
 } from "./schema";
 import { hashPassword } from "../lib/password";
 
@@ -35,6 +36,7 @@ async function seed() {
 
   await db.delete(waitlistPromotionNotices);
   await db.delete(waitlistWatches);
+  await db.delete(noShowLog);
   await db.delete(reschedules);
   await db.delete(corporateBookings);
   await db.delete(companyMembers);

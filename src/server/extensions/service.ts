@@ -92,3 +92,46 @@ export async function confirm(db: Db, userId: number, noticeId: number) {
   }
   return repo.confirmNotice(db, notice.id, new Date().toISOString());
 }
+
+export const NO_SHOW_FLAG_THRESHOLD = 3;
+
+function classHasEnded(startsAt: string, durationMin: number, now = Date.now()) {
+  return new Date(startsAt).getTime() + durationMin * 60_000 <= now;
+}
+
+export async function recordNoShows(db: Db) {
+  const rows = await repo.bookedRows(db);
+  let recorded = 0;
+  for (const row of rows) {
+    if (row.cancelled) continue;
+    if (!classHasEnded(row.startsAt, row.durationMin)) continue;
+    const checkin = await repo.checkinForBooking(db, row.bookingId);
+    if (checkin) continue;
+    const existing = await repo.noShowByBookingId(db, row.bookingId);
+    if (existing) continue;
+    await repo.insertNoShow(db, {
+      bookingId: row.bookingId,
+      userId: row.userId,
+      classId: row.classId,
+      className: row.className,
+      classStartsAt: row.startsAt,
+    });
+    recorded += 1;
+  }
+  return { recorded };
+}
+
+export async function noShowSummary(db: Db) {
+  const counts = await repo.noShowCounts(db);
+  const events = await repo.noShowRows(db);
+  return {
+    members: counts.map((c) => ({
+      userId: c.userId,
+      memberName: c.memberName,
+      memberEmail: c.memberEmail,
+      noShowCount: Number(c.count),
+      flagged: Number(c.count) >= NO_SHOW_FLAG_THRESHOLD,
+    })),
+    events,
+  };
+}

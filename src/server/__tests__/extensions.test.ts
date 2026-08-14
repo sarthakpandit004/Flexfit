@@ -50,3 +50,65 @@ describe("extensions: waitlist promotion notices", () => {
     expect(confirmed[0]?.status).toBe("confirmed");
   });
 });
+
+describe("extensions: no-show log", () => {
+  let db: TestDb;
+  let w: World;
+
+  beforeEach(async () => {
+    db = openTestDb();
+    w = await seedWorld(db);
+  });
+
+  it("records booked-but-not-checked-in after class end without changing booking status", async () => {
+    const row = await db
+      .insert(bookings)
+      .values({
+        classId: w.pastClass.id,
+        userId: w.member.id,
+        membershipId: w.msMember.id,
+        status: "booked",
+        creditsUsed: 1,
+      })
+      .returning()
+      .get();
+
+    const result = await callerFor(db, w.admin).extensions.recordNoShows();
+    expect(result.recorded).toBe(1);
+
+    const again = await callerFor(db, w.admin).extensions.recordNoShows();
+    expect(again.recorded).toBe(0);
+
+    const still = await db.select().from(bookings).where(eq(bookings.id, row.id)).get();
+    expect(still?.status).toBe("booked");
+
+    const summary = await callerFor(db, w.admin).extensions.noShowSummary();
+    expect(summary.members).toHaveLength(1);
+    expect(summary.members[0]?.noShowCount).toBe(1);
+    expect(summary.members[0]?.flagged).toBe(false);
+  });
+
+  it("skips members who checked in", async () => {
+    const row = await db
+      .insert(bookings)
+      .values({
+        classId: w.pastClass.id,
+        userId: w.member.id,
+        membershipId: w.msMember.id,
+        status: "booked",
+        creditsUsed: 1,
+      })
+      .returning()
+      .get();
+
+    await callerFor(db, w.admin).bookings.markAttended({
+      bookingId: row.id,
+      source: "kiosk",
+    });
+
+    const result = await callerFor(db, w.admin).extensions.recordNoShows();
+    expect(result.recorded).toBe(0);
+    const summary = await callerFor(db, w.admin).extensions.noShowSummary();
+    expect(summary.events).toEqual([]);
+  });
+});

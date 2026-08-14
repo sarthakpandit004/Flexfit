@@ -268,6 +268,25 @@ export const waitlistPromotionNotices = sqliteTable("waitlist_promotion_notices"
   emailStub: text("email_stub"),
 });
 
+export const noShowLog = sqliteTable("no_show_log", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  bookingId: integer("booking_id")
+    .notNull()
+    .unique()
+    .references(() => bookings.id),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
+  classId: integer("class_id")
+    .notNull()
+    .references(() => classes.id),
+  className: text("class_name").notNull(),
+  classStartsAt: text("class_starts_at").notNull(),
+  recordedAt: text("recorded_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type MembershipPlan = typeof membershipPlans.$inferSelect;
@@ -284,3 +303,4 @@ export type CorporateBooking = typeof corporateBookings.$inferSelect;
 export type Reschedule = typeof reschedules.$inferSelect;
 export type WaitlistWatch = typeof waitlistWatches.$inferSelect;
 export type WaitlistPromotionNotice = typeof waitlistPromotionNotices.$inferSelect;
+export type NoShowLog = typeof noShowLog.$inferSelect;
