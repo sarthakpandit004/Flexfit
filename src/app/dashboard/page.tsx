@@ -4,6 +4,12 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { RescheduleModal } from "@/components/reschedule-modal";
+import { PageHeader } from "@/components/ui/page-header";
+import { Alert } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListSkeleton } from "@/components/ui/skeleton";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { useToast } from "@/components/ui/toast";
 
 export default function DashboardPage() {
   const [rescheduleModal, setRescheduleModal] = useState<{
@@ -19,6 +25,7 @@ export default function DashboardPage() {
   });
 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const toast = useToast();
 
   const utils = trpc.useUtils();
   const { data: profile, isLoading } = trpc.members.profile.useQuery(undefined, {
@@ -32,24 +39,28 @@ export default function DashboardPage() {
       await utils.bookings.mine.invalidate();
       await utils.members.profile.invalidate();
       await utils.classes.list.invalidate();
+      toast.success("Booking cancelled");
     },
   });
 
-  if (isLoading) return <p className="muted">Loading...</p>;
+  if (isLoading) {
+    return (
+      <div className="space-y-8">
+        <PageHeader title="My bookings" />
+        <ListSkeleton rows={3} />
+      </div>
+    );
+  }
   if (!profile) return <p className="muted">Please sign in to view your bookings.</p>;
 
   const ms = profile.membership;
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Hello, {profile.name.split(" ")[0]}
-        </h1>
-        <p className="muted mt-1 text-sm">
-          {profile.classesAttended} classes attended
-        </p>
-      </div>
+      <PageHeader
+        title={`Hello, ${profile.name.split(" ")[0]}`}
+        description={`${profile.classesAttended} classes attended`}
+      />
 
       <section className="panel p-5">
         <h2 className="font-medium">Membership</h2>
@@ -61,7 +72,9 @@ export default function DashboardPage() {
             </div>
             <div>
               <dt className="muted">Status</dt>
-              <dd>{ms.status}</dd>
+              <dd className="mt-1">
+                <StatusBadge status={ms.status} />
+              </dd>
             </div>
             <div>
               <dt className="muted">Valid until</dt>
@@ -69,7 +82,9 @@ export default function DashboardPage() {
             </div>
             <div>
               <dt className="muted">Credits</dt>
-              <dd>{ms.creditsRemaining >= 999 ? "Unlimited" : ms.creditsRemaining}</dd>
+              <dd>
+                {ms.creditsRemaining >= 999 ? "Unlimited" : ms.creditsRemaining}
+              </dd>
             </div>
           </dl>
         ) : (
@@ -83,15 +98,11 @@ export default function DashboardPage() {
         <h2 className="font-medium">Upcoming bookings</h2>
 
         {successMessage && (
-          <p className="panel p-3 text-sm" style={{ color: "#4ade80" }}>
-            {successMessage}
-          </p>
+          <Alert tone="success">{successMessage}</Alert>
         )}
 
         {cancel.error && (
-          <p className="panel p-3 text-sm" style={{ color: "#f87171" }}>
-            {cancel.error.message}
-          </p>
+          <Alert tone="error">{cancel.error.message}</Alert>
         )}
 
         {bookings?.length ? (
@@ -99,11 +110,9 @@ export default function DashboardPage() {
             {bookings.map((b) => (
               <div key={b.id} className="panel flex items-center gap-2 p-4 flex-wrap sm:flex-nowrap">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-medium">{b.className}</h3>
-                    <span className="muted text-xs uppercase tracking-wide">
-                      {b.status}
-                    </span>
+                    <StatusBadge status={b.status} />
                   </div>
                   <p className="muted mt-0.5 text-sm">
                     {formatDateTime(b.startsAt)} &middot; {b.room}
@@ -141,7 +150,10 @@ export default function DashboardPage() {
             ))}
           </div>
         ) : (
-          <p className="muted text-sm">No upcoming bookings.</p>
+          <EmptyState
+            title="No upcoming bookings."
+            hint="Open the schedule to book your next class."
+          />
         )}
       </section>
 
@@ -181,6 +193,7 @@ export default function DashboardPage() {
         fromClassTime={rescheduleModal.classTime}
         onSuccess={() => {
           setSuccessMessage("Class rescheduled successfully!");
+          toast.success("Class rescheduled successfully!");
           setTimeout(() => setSuccessMessage(null), 3000);
         }}
       />

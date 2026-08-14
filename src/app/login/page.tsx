@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { trpc } from "@/lib/trpc";
+import { Alert } from "@/components/ui/alert";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,32 +30,36 @@ export default function LoginPage() {
         }}
       >
         <div className="space-y-1.5">
-          <label className="text-sm muted">Email</label>
+          <label htmlFor="login-email" className="text-sm muted">
+            Email
+          </label>
           <input
+            id="login-email"
             className="input"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            autoComplete="email"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm muted">Password</label>
+          <label htmlFor="login-password" className="text-sm muted">
+            Password
+          </label>
           <input
+            id="login-password"
             className="input"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            autoComplete="current-password"
           />
         </div>
 
-        {login.error && (
-          <p className="text-sm" style={{ color: "#f87171" }}>
-            {login.error.message}
-          </p>
-        )}
+        {login.error && <Alert tone="error">{login.error.message}</Alert>}
 
         <button
           className="btn btn-primary w-full"
