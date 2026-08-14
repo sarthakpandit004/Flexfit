@@ -3,8 +3,7 @@ import { authRouter, membersRouter } from "../identity/router";
 import { notificationsRouter } from "../inbox/router";
 import { plansRouter, classesRouter } from "../catalog/router";
 import { bookingsRouter, reschedulesRouter } from "../scheduling/router";
-import { paymentsRouter } from "./payments";
-import { adminRouter } from "./admin";
+import { paymentsRouter, adminRouter } from "../ledger/router";
 import { trainersRouter } from "../studio/router";
 import { corporateBookingsRouter, adminCompaniesRouter } from "../corporate/router";
 
