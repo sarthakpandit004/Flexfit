@@ -1,12 +1,10 @@
 import { router } from "../trpc";
-import { authRouter } from "./auth";
-import { membersRouter } from "./members";
-import { plansRouter } from "./plans";
-import { classesRouter } from "./classes";
+import { authRouter, membersRouter } from "../identity/router";
+import { notificationsRouter } from "../inbox/router";
+import { plansRouter, classesRouter } from "../catalog/router";
 import { bookingsRouter } from "./bookings";
 import { paymentsRouter } from "./payments";
 import { adminRouter } from "./admin";
-import { notificationsRouter } from "./notifications";
 import { trainersRouter } from "../studio/router";
 import { corporateBookingsRouter } from "./corporate-bookings";
 import { adminCompaniesRouter } from "./admin-companies";
