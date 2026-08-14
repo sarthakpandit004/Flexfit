@@ -4,11 +4,19 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { formatDateTime } from "@/lib/format";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatTile } from "@/components/ui/stat-tile";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListSkeleton } from "@/components/ui/skeleton";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Alert } from "@/components/ui/alert";
+import { useToast } from "@/components/ui/toast";
 
 export default function CompanyDetailsPage() {
   const params = useParams();
   const id = parseInt(params.id as string);
   const { data: company, isLoading, refetch } = trpc.adminCompanies.getById.useQuery({ id });
+  const toast = useToast();
   const [topUpAmount, setTopUpAmount] = useState("");
   const [showTopUpForm, setShowTopUpForm] = useState(false);
   const [showMemberForm, setShowMemberForm] = useState(false);
@@ -22,6 +30,7 @@ export default function CompanyDetailsPage() {
     onSuccess: () => {
       setTopUpAmount("");
       setShowTopUpForm(false);
+      toast.success("Credit pool topped up");
       refetch();
     },
   });
@@ -36,12 +45,14 @@ export default function CompanyDetailsPage() {
     onSuccess: () => {
       setMemberQuery("");
       setShowMemberForm(false);
+      toast.success("Member linked");
       refetch();
     },
   });
 
   const unlinkMutation = trpc.adminCompanies.unlinkMember.useMutation({
     onSuccess: () => {
+      toast.success("Member removed");
       refetch();
     },
   });
@@ -64,43 +75,54 @@ export default function CompanyDetailsPage() {
     linkMutation.mutate({ companyId: id, userId });
   };
 
-  if (isLoading) return <p className="muted">Loading...</p>;
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Company" />
+        <ListSkeleton rows={3} />
+      </div>
+    );
+  }
   if (!company) return <p className="muted">Company not found</p>;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{company.name}</h1>
-          <p className="muted text-sm">{company.contactEmail}</p>
-        </div>
-        <button
-          onClick={handleToggleActive}
-          className={company.active ? "btn btn-danger btn-sm" : "btn btn-sm"}
-          disabled={activeMutation.isPending}
-        >
-          {company.active ? "Deactivate" : "Activate"}
-        </button>
+      <PageHeader
+        title={company.name}
+        description={company.contactEmail}
+        actions={
+          <button
+            onClick={handleToggleActive}
+            className={company.active ? "btn btn-danger btn-sm" : "btn btn-sm btn-primary"}
+            disabled={activeMutation.isPending}
+          >
+            {company.active ? "Deactivate" : "Activate"}
+          </button>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge tone={company.active ? "success" : "danger"}>
+          {company.active ? "Active" : "Inactive"}
+        </StatusBadge>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="panel p-4">
-          <div className="muted text-xs uppercase tracking-wide mb-2">Credit Pool Balance</div>
-          <div className="text-2xl font-semibold">{company.creditPoolBalance}</div>
+        <div className="space-y-3">
+          <StatTile label="Credit Pool Balance" value={company.creditPoolBalance} />
           <button
             onClick={() => setShowTopUpForm(!showTopUpForm)}
-            className="btn btn-sm mt-3"
+            className="btn btn-sm"
           >
             Top Up
           </button>
         </div>
 
-        <div className="panel p-4">
-          <div className="muted text-xs uppercase tracking-wide mb-2">Linked Members</div>
-          <div className="text-2xl font-semibold">{company.members.length}</div>
+        <div className="space-y-3">
+          <StatTile label="Linked Members" value={company.members.length} />
           <button
             onClick={() => setShowMemberForm(!showMemberForm)}
-            className="btn btn-sm mt-3"
+            className="btn btn-sm"
           >
             Add Member
           </button>
@@ -111,35 +133,40 @@ export default function CompanyDetailsPage() {
         <div className="panel p-4">
           <form onSubmit={handleTopUp} className="space-y-3">
             <div>
-              <label className="block text-sm font-medium mb-2">Top Up Amount</label>
+              <label htmlFor="topup-amount" className="mb-2 block text-sm font-medium">
+                Top Up Amount
+              </label>
               <input
+                id="topup-amount"
                 type="number"
                 value={topUpAmount}
                 onChange={(e) => setTopUpAmount(e.target.value)}
-                className="w-full px-3 py-2 border rounded"
-                style={{ borderColor: "var(--border)" }}
+                className="input"
                 placeholder="Number of credits"
                 disabled={topUpMutation.isPending}
                 min="1"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="submit"
-                className="btn"
+                className="btn btn-primary"
                 disabled={topUpMutation.isPending || !topUpAmount}
               >
                 {topUpMutation.isPending ? "Processing..." : "Top Up"}
               </button>
               <button
                 type="button"
-                className="btn-outline"
+                className="btn btn-outline"
                 onClick={() => setShowTopUpForm(false)}
                 disabled={topUpMutation.isPending}
               >
                 Cancel
               </button>
             </div>
+            {topUpMutation.error && (
+              <Alert tone="error">{topUpMutation.error.message}</Alert>
+            )}
           </form>
         </div>
       )}
@@ -147,13 +174,15 @@ export default function CompanyDetailsPage() {
       {showMemberForm && (
         <div className="panel p-4 space-y-3">
           <div>
-            <label className="block text-sm font-medium mb-2">Search Members</label>
+            <label htmlFor="member-search" className="mb-2 block text-sm font-medium">
+              Search Members
+            </label>
             <input
+              id="member-search"
               type="text"
               value={memberQuery}
               onChange={(e) => setMemberQuery(e.target.value)}
-              className="w-full px-3 py-2 border rounded"
-              style={{ borderColor: "var(--border)" }}
+              className="input"
               placeholder="Search by name or email (3+ chars)"
               disabled={linkMutation.isPending}
             />
@@ -168,16 +197,16 @@ export default function CompanyDetailsPage() {
                 .map((user) => (
                   <div
                     key={user.id}
-                    className="flex items-center justify-between p-2 border rounded"
-                    style={{ borderColor: "var(--border)" }}
+                    className="flex items-center justify-between gap-3 p-2"
+                    style={{ border: "1px solid var(--border)", borderRadius: "8px" }}
                   >
-                    <div className="flex-1">
+                    <div className="min-w-0 flex-1">
                       <div className="font-medium text-sm">{user.name}</div>
                       <div className="text-xs muted">{user.email}</div>
                     </div>
                     <button
                       onClick={() => handleLinkMember(user.id)}
-                      className="btn btn-sm"
+                      className="btn btn-sm btn-primary"
                       disabled={linkMutation.isPending}
                     >
                       Add
@@ -187,9 +216,13 @@ export default function CompanyDetailsPage() {
             </div>
           )}
 
+          {linkMutation.error && (
+            <Alert tone="error">{linkMutation.error.message}</Alert>
+          )}
+
           <button
             type="button"
-            className="btn-outline"
+            className="btn btn-outline"
             onClick={() => {
               setShowMemberForm(false);
               setMemberQuery("");
@@ -206,14 +239,14 @@ export default function CompanyDetailsPage() {
         {company.members.length > 0 ? (
           <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
             {company.members.map((member) => (
-              <div key={member.id} className="flex items-center gap-4 p-3">
+              <div key={member.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-4">
                 <div className="flex-1">
                   <div className="font-medium text-sm">{member.name}</div>
                   <div className="text-xs muted">{member.email}</div>
                 </div>
                 <button
                   onClick={() => unlinkMutation.mutate({ companyMemberId: member.companyMemberId })}
-                  className="btn-outline btn-sm text-red-600"
+                  className="btn btn-outline btn-sm btn-danger self-start"
                   disabled={unlinkMutation.isPending}
                 >
                   Remove
@@ -222,7 +255,7 @@ export default function CompanyDetailsPage() {
             ))}
           </div>
         ) : (
-          <div className="panel p-4 text-center muted">No members linked yet</div>
+          <EmptyState title="No members linked yet" />
         )}
       </div>
 
@@ -232,11 +265,9 @@ export default function CompanyDetailsPage() {
           <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
             {company.recentBookings.map((booking) => (
               <div key={booking.id} className="p-3 text-sm space-y-1">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{booking.className}</span>
-                  <span className={booking.status === "attended" ? "text-green-600" : undefined}>
-                    {booking.status}
-                  </span>
+                  <StatusBadge status={booking.status} />
                 </div>
                 <div className="muted">
                   {booking.memberName} · {formatDateTime(booking.startsAt)}
@@ -246,7 +277,7 @@ export default function CompanyDetailsPage() {
             ))}
           </div>
         ) : (
-          <div className="panel p-4 text-center muted">No bookings yet</div>
+          <EmptyState title="No bookings yet" />
         )}
       </div>
     </div>
