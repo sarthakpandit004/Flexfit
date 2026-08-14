@@ -48,7 +48,7 @@ export function openTestDb(): TestDb {
   return drizzle(client, { schema });
 }
 
-export function callerFor(db: TestDb, user: User | null, token: string | null = user ? "test-token" : null) {
+export function callerFor(db: TestDb, user: User | null, token: string | undefined = user ? "test-token" : undefined) {
   const ctx: Context = { db: db as Context["db"], user, token };
   return appRouter.createCaller(ctx);
 }

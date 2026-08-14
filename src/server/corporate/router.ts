@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { router, protectedProcedure, staffProcedure, adminProcedure } from "../trpc";
+import { classIdInput, bookingIdInput, idInput } from "../shared/inputs";
 import * as service from "./service";
 
 export const corporateBookingsRouter = router({
@@ -10,13 +11,13 @@ export const corporateBookingsRouter = router({
     }),
 
   book: protectedProcedure
-    .input(z.object({ classId: z.number() }))
+    .input(classIdInput)
     .mutation(async ({ ctx, input }) => {
       return service.book(ctx.db, ctx.user, input.classId);
     }),
 
   cancel: protectedProcedure
-    .input(z.object({ bookingId: z.number() }))
+    .input(bookingIdInput)
     .mutation(async ({ ctx, input }) => {
       return service.cancel(ctx.db, ctx.user, input.bookingId);
     }),
@@ -33,7 +34,7 @@ export const corporateBookingsRouter = router({
     }),
 
   rosterFor: staffProcedure
-    .input(z.object({ classId: z.number() }))
+    .input(classIdInput)
     .query(async ({ ctx, input }) => {
       return service.rosterFor(ctx.db, input.classId);
     }),
@@ -45,7 +46,7 @@ export const adminCompaniesRouter = router({
   }),
 
   getById: adminProcedure
-    .input(z.object({ id: z.number() }))
+    .input(idInput)
     .query(async ({ ctx, input }) => {
       return service.getById(ctx.db, input.id);
     }),

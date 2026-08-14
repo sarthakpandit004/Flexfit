@@ -163,10 +163,9 @@ export default function CompanyDetailsPage() {
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {memberSearchData
                 .filter(
-                  (user: any) =>
-                    !company.members.some((m: any) => m.id === user.id),
+                  (user) => !company.members.some((m) => m.id === user.id),
                 )
-                .map((user: any) => (
+                .map((user) => (
                   <div
                     key={user.id}
                     className="flex items-center justify-between p-2 border rounded"
@@ -206,7 +205,7 @@ export default function CompanyDetailsPage() {
         <h2 className="font-medium">Linked Members ({company.members.length})</h2>
         {company.members.length > 0 ? (
           <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
-            {company.members.map((member: any) => (
+            {company.members.map((member) => (
               <div key={member.id} className="flex items-center gap-4 p-3">
                 <div className="flex-1">
                   <div className="font-medium text-sm">{member.name}</div>
@@ -231,7 +230,7 @@ export default function CompanyDetailsPage() {
         <h2 className="font-medium">Recent Corporate Bookings</h2>
         {company.recentBookings.length > 0 ? (
           <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
-            {company.recentBookings.map((booking: any) => (
+            {company.recentBookings.map((booking) => (
               <div key={booking.id} className="p-3 text-sm space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="font-medium">{booking.className}</span>

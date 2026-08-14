@@ -3,7 +3,9 @@
 **Baseline:** `main` @ `c33f54c`.
 **Rule we are following:** same inputs → same outputs, same errors, same edge cases. Characterization tests in Phase 2 lock that contract. A later refactor that "fixes" an oddity without an entry here is a regression, not an improvement.
 
-Phase 1 logged 24 oddities in `BEHAVIOR_INVENTORY.md`. None of them have a verified downstream owner we can ask. For a judged refactor whose hard constraint is "do not change behavior," the default is **preserve and document**. That is what this file records.
+Phase 1 logged oddities in `BEHAVIOR_INVENTORY.md` (O1–O27). None of them have a verified downstream owner we can ask. For a judged refactor whose hard constraint is "do not change behavior," the default is **preserve and document**. That is what this file records.
+
+We cloned `main` @ `c33f54c`, froze those oddities, wrote 65 characterization tests against a real SQLite file, then moved code into slices that match write-sets. tRPC paths, error strings, and the broken `classUtilisation` subquery are the same as the starter. The only item I would still argue for changing in a real product is **O5** (password hashes in some responses).
 
 The one item that is *not* a business-rule question is **O5** (password hashes in API responses). Stripping them would change a return shape, so it is still **preserved** here unless we explicitly reopen it. See the question at the bottom.
 

@@ -1,3 +1,7 @@
+/**
+ * Admin report procedures. Query text is intentionally the starter's,
+ * including the unqualified classUtilisation subquery (see DECISIONS O25).
+ */
 import { z } from "zod";
 import { and, eq, gte, sql, lte, desc, inArray } from "drizzle-orm";
 import {

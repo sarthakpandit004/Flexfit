@@ -40,6 +40,7 @@ Every seeded member uses `member123`. The other member emails are in `src/db/see
 | Command         | What it does                                      |
 | --------------- | ------------------------------------------------- |
 | `pnpm dev`      | Development server on port 3000                    |
+| `pnpm test`     | Characterization tests (real SQLite, no mocks)     |
 | `pnpm build`    | Production build                                   |
 | `pnpm db:push`  | Apply the schema in `src/db/schema.ts`             |
 | `pnpm db:seed`  | Wipe the data and reseed                           |
@@ -55,12 +56,37 @@ If you're changing anything in `src/db/schema.ts`, run `pnpm db:push` afterwards
 
 ## Layout
 
+tRPC **paths** are unchanged (`bookings.book`, `admin.stats`, …). Server code is grouped by write-set, not by product noun. Credits, waitlists, and front desk are not folders — they live inside `scheduling/` because they mutate the same rows in one request. Why that split: `documents/ARCHITECTURE.md`.
+
 ```
 src/
-  app/          routes and pages
-  components/   shared components
-  db/           schema, client, seed data
-  lib/          helpers
-  server/       tRPC routers
-documents/      empty, for your own notes
+  app/                 pages
+  components/
+  db/                  schema, client, seed
+  lib/
+  server/
+    trpc.ts            context + auth middleware
+    routers/_app.ts    composition root (HTTP vocabulary)
+    routers/*.ts       re-exports so old import paths still work
+    identity/          auth + members
+    catalog/           plans + classes
+    scheduling/        member bookings, waitlist, reschedule, check-in
+    corporate/         companies, pools, corporate bookings
+    studio/            trainers + availability
+    ledger/            payments + admin reports
+    inbox/             notifications
+    shared/            clock, credits threshold, errors, zod inputs
+    __tests__/         characterization tests
+documents/
+  BEHAVIOR_INVENTORY.md
+  DECISIONS.md
+  ARCHITECTURE.md
 ```
+
+Each slice is `router.ts` (zod + call service) / `service.ts` (rules) / `repository.ts` (Drizzle only).
+
+## Docs
+
+- [Behavior inventory](documents/BEHAVIOR_INVENTORY.md) — every procedure, hidden rule, and oddity
+- [Decisions](documents/DECISIONS.md) — we preserved current behavior, including the oddities
+- [Architecture](documents/ARCHITECTURE.md) — why slices follow write-sets, not `modules/waitlists`

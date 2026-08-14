@@ -96,6 +96,32 @@ After each step: characterization tests green, then a commit that names the move
 
 ---
 
+## Metrics (Phase 6)
+
+| | Before (`c33f54c`) | After |
+|---|---|---|
+| TypeScript files under `src/` | 40 | 73 |
+| Lines under `src/` | ~5,400 | 6,815 |
+| `pnpm test` | no test files (vitest exits 1) | 65 passing |
+| Largest server file | `bookings.ts` 405 | `scheduling/repository.ts` 279 |
+
+Line count went **up**. That is the 3-file split (imports, types, re-exports), not new features. Duplicated *logic* went down:
+
+| Was copied | Now lives |
+|---|---|
+| `hoursUntil` in bookings, corporate, reschedules | `shared/clock.ts` |
+| `activeMembershipFor` in bookings **and** reschedules | `scheduling/repository.ts` once |
+| `UNLIMITED_CREDITS = 999` | `shared/credits.ts` |
+| `Math.max(0, remaining - cost)` on both waitlist promotions | `deductFloored` |
+| `throw new TRPCError({ code, message })` everywhere | `shared/errors.ts` (`notFound`, `forbidden`, …) same strings |
+| `{ classId: z.number() }` / `{ bookingId: z.number() }` | `shared/inputs.ts` |
+
+**File still doing two jobs:** `ledger/reports.ts` (272 lines) is both the admin tRPC router *and* the SQL. Each procedure is one query plus `Number()`, so a further split would be ceremony. Flagged, not forced.
+
+`scheduling/service.ts` is still large. That is the occupancy engine — booking, waitlist, credits, check-in, reschedule — on purpose. Splitting it further would recreate the cycles the architecture rejected.
+
+---
+
 ## What we will not do
 
 - Introduce a Unit of Work / transactions (would change O9 races).
