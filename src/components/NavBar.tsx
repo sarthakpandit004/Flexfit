@@ -44,6 +44,7 @@ export function NavBar() {
           <>
             <NavItem href="/dashboard">My bookings</NavItem>
             <NavItem href="/waitlist">Waitlist</NavItem>
+            <NavItem href="/extensions">Extensions</NavItem>
           </>
         )}
 

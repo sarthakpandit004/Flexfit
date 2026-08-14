@@ -17,6 +17,8 @@ import {
   reschedules,
   corporateBookings,
   notifications,
+  waitlistWatches,
+  waitlistPromotionNotices,
   sessions,
   checkins,
   bookings,
@@ -64,6 +66,8 @@ function todayPlus(days: number): string {
 }
 
 export async function wipe(db: TestDb) {
+  await db.delete(waitlistPromotionNotices);
+  await db.delete(waitlistWatches);
   await db.delete(reschedules);
   await db.delete(corporateBookings);
   await db.delete(companyMembers);

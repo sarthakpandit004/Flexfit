@@ -6,6 +6,7 @@ import { bookingsRouter, reschedulesRouter } from "../scheduling/router";
 import { paymentsRouter, adminRouter } from "../ledger/router";
 import { trainersRouter } from "../studio/router";
 import { corporateBookingsRouter, adminCompaniesRouter } from "../corporate/router";
+import { extensionsRouter } from "../extensions/router";
 
 export const appRouter = router({
   auth: authRouter,
@@ -20,6 +21,7 @@ export const appRouter = router({
   adminCompanies: adminCompaniesRouter,
   notifications: notificationsRouter,
   trainers: trainersRouter,
+  extensions: extensionsRouter,
 });
 
 export type AppRouter = typeof appRouter;

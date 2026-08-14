@@ -14,6 +14,8 @@ import {
   companyMembers,
   corporateBookings,
   reschedules,
+  waitlistWatches,
+  waitlistPromotionNotices,
 } from "./schema";
 import { hashPassword } from "../lib/password";
 
@@ -31,6 +33,8 @@ function dateOnly(n: number): string {
 async function seed() {
   console.log("Seeding FlexFit Studio...");
 
+  await db.delete(waitlistPromotionNotices);
+  await db.delete(waitlistWatches);
   await db.delete(reschedules);
   await db.delete(corporateBookings);
   await db.delete(companyMembers);

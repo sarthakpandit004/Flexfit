@@ -224,6 +224,50 @@ export const corporateBookings = sqliteTable("corporate_bookings", {
   cancelledAt: text("cancelled_at"),
 });
 
+/** Additive extension tables — never ALTER the tables above. */
+export const waitlistWatches = sqliteTable("waitlist_watches", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  bookingId: integer("booking_id")
+    .notNull()
+    .unique()
+    .references(() => bookings.id),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
+  classId: integer("class_id")
+    .notNull()
+    .references(() => classes.id),
+  watchedAt: text("watched_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const waitlistPromotionNotices = sqliteTable("waitlist_promotion_notices", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  bookingId: integer("booking_id")
+    .notNull()
+    .unique()
+    .references(() => bookings.id),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id),
+  classId: integer("class_id")
+    .notNull()
+    .references(() => classes.id),
+  className: text("class_name").notNull(),
+  classStartsAt: text("class_starts_at").notNull(),
+  status: text("status", { enum: ["pending", "confirmed", "lapsed"] })
+    .notNull()
+    .default("pending"),
+  read: integer("read", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+  expiresAt: text("expires_at").notNull(),
+  confirmedAt: text("confirmed_at"),
+  emailStub: text("email_stub"),
+});
+
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type MembershipPlan = typeof membershipPlans.$inferSelect;
@@ -238,3 +282,5 @@ export type Company = typeof companies.$inferSelect;
 export type CompanyMember = typeof companyMembers.$inferSelect;
 export type CorporateBooking = typeof corporateBookings.$inferSelect;
 export type Reschedule = typeof reschedules.$inferSelect;
+export type WaitlistWatch = typeof waitlistWatches.$inferSelect;
+export type WaitlistPromotionNotice = typeof waitlistPromotionNotices.$inferSelect;
