@@ -5,11 +5,17 @@ import { trpc } from "@/lib/trpc";
 import { formatDateTime } from "@/lib/format";
 import type { AppRouter } from "@/server/routers/_app";
 import type { inferRouterOutputs } from "@trpc/server";
+import { PageHeader } from "@/components/ui/page-header";
+import { Alert } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListSkeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 
 type MemberLookup = inferRouterOutputs<AppRouter>["members"]["lookupByEmailOrPhone"];
 
 export default function KioskPage() {
   const { data: user } = trpc.auth.me.useQuery();
+  const toast = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState<MemberLookup | null>(null);
   const [checkinSuccess, setCheckinSuccess] = useState<{ memberName: string; className: string } | null>(null);
@@ -37,6 +43,7 @@ export default function KioskPage() {
           memberName: selectedMember.name,
           className: classInfo.className,
         });
+        toast.success(`${selectedMember.name} checked in to ${classInfo.className}`);
         setTimeout(() => {
           setCheckinSuccess(null);
           setSearchQuery("");
@@ -59,44 +66,50 @@ export default function KioskPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Check-in Kiosk</h1>
-        <p className="muted mt-1 text-sm">Look up a member and check them in to upcoming classes</p>
-      </div>
+      <PageHeader
+        title="Check-in kiosk"
+        description="Look up a member and check them in to upcoming classes"
+      />
 
       {checkinSuccess && (
-        <div className="rounded border p-4" style={{ borderColor: "#16a34a", background: "#064e3b", color: "#bbf7d0" }}>
-          <div className="font-medium">✓ Check-in successful</div>
-          <div className="muted mt-1 text-sm">{checkinSuccess.memberName} checked in to {checkinSuccess.className}</div>
-        </div>
+        <Alert tone="success">
+          <div className="font-medium">Check-in successful</div>
+          <div className="mt-1 text-sm opacity-90">
+            {checkinSuccess.memberName} checked in to {checkinSuccess.className}
+          </div>
+        </Alert>
       )}
 
       <section className="space-y-3">
-        <h2 className="font-medium">Find Member</h2>
-        <div className="flex gap-2">
+        <h2 className="font-medium">Find member</h2>
+        <div>
+          <label htmlFor="kiosk-search" className="mb-1.5 block text-sm muted">
+            Email or phone number
+          </label>
           <input
+            id="kiosk-search"
             type="text"
             placeholder="Email or phone number"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex-1 rounded border px-3 py-2 text-sm"
-            style={{
-              borderColor: "var(--border)",
-              background: "var(--bg-secondary)",
-              color: "var(--fg)",
-            }}
+            className="input"
+            autoComplete="off"
           />
         </div>
 
         {lookupMember.isLoading && <p className="muted text-sm">Searching...</p>}
-        {lookupMember.error && <p className="text-sm" style={{ color: "#ef4444" }}>Member not found</p>}
+        {lookupMember.error && (
+          <Alert tone="error">Member not found</Alert>
+        )}
         {lookupMember.data && !selectedMember && (
           <div className="panel p-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="font-medium">{lookupMember.data.name}</div>
-                <div className="muted text-xs mt-1">{lookupMember.data.email}</div>
-                {lookupMember.data.phone && <div className="muted text-xs">{lookupMember.data.phone}</div>}
+                <div className="muted mt-1 text-xs">{lookupMember.data.email}</div>
+                {lookupMember.data.phone && (
+                  <div className="muted text-xs">{lookupMember.data.phone}</div>
+                )}
               </div>
               <button
                 onClick={() => setSelectedMember(lookupMember.data)}
@@ -111,19 +124,14 @@ export default function KioskPage() {
 
       {selectedMember && (
         <section className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="font-medium">Member: {selectedMember.name}</h2>
             <button
               onClick={() => {
                 setSelectedMember(null);
                 setSearchQuery("");
               }}
-              className="btn btn-sm"
-              style={{
-                background: "var(--bg-secondary)",
-                color: "var(--fg)",
-                borderColor: "var(--border)",
-              }}
+              className="btn btn-sm btn-ghost self-start"
             >
               Change member
             </button>
@@ -132,34 +140,33 @@ export default function KioskPage() {
           {memberDetails.data?.memberships && memberDetails.data.memberships.length > 0 && (
             <div className="space-y-2">
               {isMembershipExpired && (
-                <div className="rounded border p-3 text-sm" style={{ borderColor: "#dc2626", background: "#7f1d1d", color: "#fca5a5" }}>
-                  ⚠ Membership has expired
-                </div>
+                <Alert tone="warning">Membership has expired</Alert>
               )}
               {hasNoCredits && (
-                <div className="rounded border p-3 text-sm" style={{ borderColor: "#dc2626", background: "#7f1d1d", color: "#fca5a5" }}>
-                  ⚠ No credits remaining
-                </div>
+                <Alert tone="warning">No credits remaining</Alert>
               )}
             </div>
           )}
 
-          {upcomingClasses.isLoading && <p className="muted text-sm">Loading classes...</p>}
+          {upcomingClasses.isLoading && <ListSkeleton rows={2} />}
           {upcomingClasses.data && upcomingClasses.data.length === 0 && (
-            <p className="muted text-sm">No classes in the next 2 hours</p>
+            <EmptyState
+              title="No classes in the next 2 hours"
+              hint="This member has no upcoming bookings in the check-in window."
+            />
           )}
           {upcomingClasses.data && upcomingClasses.data.length > 0 && (
             <div className="panel divide-y" style={{ borderColor: "var(--border)" }}>
               {upcomingClasses.data.map((cls) => (
                 <div key={cls.bookingId} className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex-1">
                       <div className="font-medium">{cls.className}</div>
                       <div className="muted mt-1 text-sm">
                         {formatDateTime(cls.startsAt)} · {cls.room} · {cls.durationMin} min
                       </div>
                       {cls.trainerName && (
-                        <div className="muted text-xs mt-1">Trainer: {cls.trainerName}</div>
+                        <div className="muted mt-1 text-xs">Trainer: {cls.trainerName}</div>
                       )}
                     </div>
                     <button
@@ -170,7 +177,7 @@ export default function KioskPage() {
                         })
                       }
                       disabled={markAttended.isPending || isMembershipExpired || hasNoCredits}
-                      className="btn btn-primary btn-sm ml-4"
+                      className="btn btn-primary btn-sm sm:ml-4"
                     >
                       Check in
                     </button>
